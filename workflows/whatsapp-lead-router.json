@@ -1,0 +1,53 @@
+{
+  "name": "Triple A AI System - WhatsApp Lead Qualification Router",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "whatsapp-webhook",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "WhatsApp Cloud API Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const entry = $input.first().json.body?.entry?.[0];\nconst message = entry?.changes?.[0]?.value?.messages?.[0];\nif (!message) return [];\n\nconst from = message.from;\nconst text = message.text?.body || message.interactive?.button_reply?.id || '';\n\nreturn [{ json: { from, input: text.trim().toLowerCase() } }];"
+      },
+      "id": "parse-message",
+      "name": "Parse Incoming Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            { "conditions": { "string": [{ "value1": "={{ $json.input }}", "operation": "contains", "value2": "clinic" }] } },
+            { "conditions": { "string": [{ "value1": "={{ $json.input }}", "operation": "contains", "value2": "real_estate" }] } },
+            { "conditions": { "string": [{ "value1": "={{ $json.input }}", "operation": "contains", "value2": "ecommerce" }] } }
+          ]
+        }
+      },
+      "id": "niche-router",
+      "name": "Route by Niche",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [680, 300]
+    }
+  ],
+  "connections": {
+    "WhatsApp Cloud API Webhook": {
+      "main": [[{ "node": "Parse Incoming Message", "type": "main", "index": 0 }]]
+    },
+    "Parse Incoming Message": {
+      "main": [[{ "node": "Route by Niche", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}
